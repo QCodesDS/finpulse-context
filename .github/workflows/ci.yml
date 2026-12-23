@@ -1,0 +1,60 @@
+name: CI — Quality, Types, Contracts & Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Secret pattern guardrail
+        run: |
+          if git ls-files | grep -E '(^\.env$|\.pem$|\.key$)'; then
+            echo "ERROR: Secret file tracked in git!"
+            exit 1
+          fi
+          if grep -rnE '(AIza[0-9A-Za-z_-]{35}|sk-[0-9A-Za-z]{20,}|ghp_[0-9A-Za-z]{36})' --exclude-dir=.git . ; then
+            echo "ERROR: Potential hardcoded API key detected!"
+            exit 1
+          fi
+          echo "Secret guardrail passed."
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Lint & Format Check (ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Static Type Check (mypy)
+        run: |
+          for pkg in ingestion lakehouse ai_context; do
+            if [ -d "$pkg" ]; then
+              uv run mypy "$pkg"
+            fi
+          done
+
+      - name: Run Tests with Coverage (pytest)
+        run: |
+          if [ -d "tests" ] && ls tests/test_*.py 1>/dev/null 2>&1; then
+            uv run pytest -v --cov=ingestion --cov=lakehouse --cov-report=term-missing
+          else
+            echo "Bootstrap commit — tests will be added in Sprint 1 PR."
+          fi
