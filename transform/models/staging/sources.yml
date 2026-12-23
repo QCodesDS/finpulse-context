@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: raw_iceberg
+    schema: raw_iceberg
+    description: "Materialized Apache Iceberg v2 snapshots loaded via PyIceberg into DuckDB."
+    tables:
+      - name: silver_financial_facts
+      - name: quarantine_accounting_errors
+      - name: fx_rates_daily
+      - name: company_registry
+      - name: iceberg_snapshot_metadata

@@ -3,7 +3,7 @@ name = "finpulse-context"
 version = "0.1.0"
 description = "Multi-Market Financial Filings Lakehouse (US SEC EDGAR + VN30), Accounting Data Contracts, Bitemporal SCD2 Restatements & Grounded AI/MCP Platform"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.13"
 dependencies = [
     "pydantic>=2.9.0",
     "pydantic-settings>=2.5.0",
