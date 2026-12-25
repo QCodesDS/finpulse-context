@@ -53,8 +53,27 @@ jobs:
 
       - name: Run Tests with Coverage (pytest)
         run: |
-          if [ -d "tests" ] && ls tests/test_*.py 1>/dev/null 2>&1; then
-            uv run pytest -v --cov=ingestion --cov=lakehouse --cov-report=term-missing
-          else
-            echo "Bootstrap commit — tests will be added in Sprint 1 PR."
-          fi
+          uv run pytest -v --cov=ingestion --cov=lakehouse --cov=ai_context --cov-report=term-missing
+
+  terraform-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init (no backend)
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        run: terraform validate

@@ -16,6 +16,7 @@ import structlog
 from rich.console import Console
 from rich.table import Table
 
+from ai_context.briefs import generate_all_briefs
 from ingestion.config import MONITORED_COMPANIES, Settings, get_settings
 from ingestion.pipeline import run_ingestion
 from lakehouse.iceberg_store import (
@@ -28,7 +29,7 @@ from lakehouse.iceberg_store import (
     SILVER_TABLE,
     FinPulseLakehouse,
 )
-from lakehouse.serving_schema import DashboardPayloadContract
+from lakehouse.serving_schema import DashboardPayloadContract, PeerCompanyRow
 
 logger = structlog.get_logger(__name__)
 console = Console()
@@ -204,7 +205,11 @@ def _fetch_dicts(con: duckdb.DuckDBPyConnection, query: str) -> list[dict[str, A
     return [{c: _serialize(v) for c, v in zip(cols, row, strict=True)} for row in cur.fetchall()]
 
 
-def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DATA_DIR) -> Path:
+def export_serving_artifacts(
+    duckdb_path: Path,
+    output_dir: Path = DASHBOARD_DATA_DIR,
+    gemini_api_key: str = "",
+) -> Path:
     """Export all 6 Gold Marts as Parquet + Producer-Consumer Contract-validated JSON payload."""
     output_dir.mkdir(parents=True, exist_ok=True)
     generated_at_utc = datetime.now(UTC).isoformat()
@@ -296,6 +301,9 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
     denom = tot_silver + tot_quar
     pass_rate = round((100.0 * tot_silver / denom), 2) if denom > 0 else 100.0
 
+    peer_models = [PeerCompanyRow.model_validate(r) for r in peer_rows]
+    briefs = generate_all_briefs(peer_models, gemini_api_key=gemini_api_key)
+
     raw_payload: dict[str, Any] = {
         "meta": {
             "generated_at_utc": generated_at_utc,
@@ -317,6 +325,7 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
         "restatements": restatement_rows,
         "dq_sla": dq_rows,
         "quarantine_samples": quarantine_samples,
+        "briefs_by_ticker": {k: v.model_dump() for k, v in briefs.items()},
     }
 
     # Strict Producer-Consumer Schema Contract validation before emitting JSON!
@@ -354,7 +363,11 @@ def main() -> None:
     duckdb_path = settings.warehouse_path / "finpulse_dbt.duckdb"
     materialize_iceberg_to_duckdb(settings, duckdb_path)
     run_dbt_build(duckdb_path)
-    payload_path = export_serving_artifacts(duckdb_path, output_dir=DASHBOARD_DATA_DIR)
+    payload_path = export_serving_artifacts(
+        duckdb_path,
+        output_dir=DASHBOARD_DATA_DIR,
+        gemini_api_key=settings.gemini_api_key,
+    )
 
     # Display crisp executive summary table
     contract = DashboardPayloadContract.model_validate_json(

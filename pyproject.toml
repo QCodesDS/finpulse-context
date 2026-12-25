@@ -31,6 +31,7 @@ dev = [
 [project.scripts]
 finpulse-ingest = "ingestion.pipeline:main"
 finpulse-build = "lakehouse.build_gold:main"
+finpulse-mcp = "ai_context.mcp_server:main"
 
 [build-system]
 requires = ["hatchling"]
