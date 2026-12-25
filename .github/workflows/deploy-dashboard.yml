@@ -1,0 +1,64 @@
+name: Build Gold Marts & Deploy Investor Web App (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Daily refresh at 02:00 UTC (09:00 Vietnam time) for filings & live USD/VND FX (0 USD)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run End-to-End Pipeline (SEC EDGAR + Vietcap + FX -> Iceberg v2 -> dbt Core -> Guardrail -> Gold Export)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: uv run finpulse-build --inject-anomalies
+
+      - name: Bust browser/CDN cache for static JS, CSS & Service Worker assets
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          sed -i -E "s|\./styles\.css[^\"]*|\./styles.css?v=${SHORT_SHA}|g; s|\./app\.js[^\"]*|\./app.js?v=${SHORT_SHA}|g" dashboard/index.html
+          sed -i -E "s|finpulse-context-v1|finpulse-context-${SHORT_SHA}|g" dashboard/sw.js
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload dashboard artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
