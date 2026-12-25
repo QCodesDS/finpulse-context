@@ -51,6 +51,11 @@ jobs:
             fi
           done
 
+      - name: JS & PWA Syntax Check (Node)
+        run: |
+          node --check dashboard/app.js
+          node --check dashboard/sw.js
+
       - name: Run Tests with Coverage (pytest)
         run: |
           uv run pytest -v --cov=ingestion --cov=lakehouse --cov=ai_context --cov-report=term-missing

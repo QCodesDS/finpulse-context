@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FinPulse" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <title>FinPulse — Phân Tích Tài Chính VN30 &amp; Mỹ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Clean Single-Line Editorial Masthead -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span id="brand-status-dot" class="brand-dot"></span>
+        <span id="brand-name" class="brand-name">FinPulse</span>
+        <span class="brand-sep">/</span>
+        <span id="brand-tag" class="brand-tag">Tài Chính VN30 &amp; Mỹ</span>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="fx-pill" class="meta-pill mono tabular-nums">USD/VND --</span>
+        <button id="theme-toggle" class="icon-btn" type="button" title="Đổi giao diện Sáng / Tối" aria-label="Toggle theme">
+          <svg id="theme-icon-moon" class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg id="theme-icon-sun" class="svg-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+        <div class="seg-control" role="group" aria-label="Language switch">
+          <button id="lang-vi" class="seg-btn active" type="button">VI</button>
+          <button id="lang-en" class="seg-btn" type="button">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Technical Inspector Tab Bar (hidden by default; shown via ?view=tech or footer button) -->
+    <nav id="tech-tab-bar" class="tab-bar hidden" role="tablist">
+      <button id="tab-investor" class="tab-btn active" role="tab" aria-selected="true" data-i18n="tabInvestor">
+        Giao diện Nhà đầu tư
+      </button>
+      <button id="tab-dq" class="tab-btn" role="tab" aria-selected="false" data-i18n="tabDq">
+        Accounting Contracts &amp; Lakehouse
+      </button>
+      <button id="tab-mcp" class="tab-btn" role="tab" aria-selected="false" data-i18n="tabMcp">
+        MCP Server &amp; AI Guardrail
+      </button>
+      <button id="close-tech-btn" class="tab-close-btn" type="button" data-i18n="closeTech">
+        Đóng góc kỹ sư
+      </button>
+    </nav>
+
+    <div id="error-banner" class="error-banner hidden"></div>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 1: EVERYDAY INVESTOR VIEW (APPLE STOCKS x KOYFIN MINIMAL)     -->
+    <!-- =================================================================== -->
+    <section id="panel-investor" class="tab-panel stack-lg">
+      <!-- Slim Watchlist / Pinned Tickers Bar (auto-hidden when empty) -->
+      <div id="pinned-bar" class="pinned-bar hidden" aria-label="Mã theo dõi đã ghim">
+        <span class="pinned-bar-label" data-i18n="pinnedLabel">Đang theo dõi</span>
+        <div id="pinned-chips" class="pinned-chips"></div>
+      </div>
+
+      <!-- 1. Executive Company Hero Surface -->
+      <article class="surface hero-surface">
+        <div id="hero-tint" class="hero-top">
+          <div class="hero-header-row">
+            <div>
+              <div class="hero-eyebrow">
+                <span id="spot-market-badge">--</span>
+                <span>·</span>
+                <span id="spot-sector">--</span>
+                <span>·</span>
+                <span id="spot-standard">--</span>
+                <span>·</span>
+                <span id="spot-fy" class="tabular-nums">--</span>
+              </div>
+              <div class="hero-title-row">
+                <h1 id="spot-title" class="hero-company-title">Tập đoàn FPT</h1>
+                <span id="spot-ticker-tag" class="ticker-tag mono">FPT</span>
+                <div class="select-wrap">
+                  <select id="quick-ticker-select" class="ticker-select" aria-label="Chọn doanh nghiệp"></select>
+                  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+                <div class="hero-quick-actions">
+                  <button id="pin-ticker-btn" class="ghost-pill-btn" type="button" title="Ghim mã vào danh sách theo dõi">
+                    <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span id="pin-btn-label" data-i18n="pinBtn">Theo dõi</span>
+                  </button>
+                  <button id="jump-compare-btn" class="ghost-pill-btn" type="button" title="So sánh với mã khác">
+                    <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                    <span data-i18n="compareBtn">So sánh</span>
+                  </button>
+                  <button id="share-btn" class="ghost-pill-btn" type="button" title="Chia sẻ bản tóm tắt tài chính">
+                    <svg class="svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    <span data-i18n="shareBtn">Chia sẻ</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Transparent Audited Filing Provenance Pill -->
+            <div id="spot-citation-pill" class="source-pill">
+              <svg class="svg-icon-sm verified-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+              <span id="spot-citation-text" class="source-text mono">--</span>
+            </div>
+          </div>
+
+          <!-- Monumental Health Score + Exact 0-100 Scale + Grounded AI Brief -->
+          <div class="hero-body-grid">
+            <div class="score-display">
+              <div class="score-figure-wrap">
+                <span id="spot-score-num" class="score-figure tabular-nums">--</span>
+                <span class="score-denom tabular-nums">/100</span>
+              </div>
+              <div class="score-meta">
+                <strong id="spot-grade-label" class="verdict-title">--</strong>
+                <div id="spot-rank-line" class="meta-inline tabular-nums">--</div>
+                <div class="scale-wrap">
+                  <div class="health-scale-bar">
+                    <div id="health-pointer" class="health-pointer" style="left: 50%;"></div>
+                  </div>
+                  <div class="scale-ticks tabular-nums">
+                    <span class="tick" style="left:0%">0</span>
+                    <span class="tick tick-mid" style="left:45%">45</span>
+                    <span class="tick tick-mid" style="left:65%">65</span>
+                    <span class="tick tick-mid" style="left:80%">80</span>
+                    <span class="tick tick-end" style="right:0%">100</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="brief-col">
+              <div class="brief-head">
+                <span class="brief-kicker" data-i18n="briefTitle">Tóm tắt tài chính đã kiểm chứng</span>
+                <span id="brief-verified-tag" class="verified-chip">0% bịa số</span>
+              </div>
+              <p id="spot-brief-summary" class="brief-summary">--</p>
+              <div class="brief-points-grid">
+                <div>
+                  <span class="point-label good-lbl" data-i18n="strengthsLabel">Điểm sáng</span>
+                  <ul id="spot-strengths" class="point-list"></ul>
+                </div>
+                <div>
+                  <span class="point-label warn-lbl" data-i18n="risksLabel">Cần lưu ý</span>
+                  <ul id="spot-risks" class="point-list"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hairline-Divided 4-Column Executive KPI Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-strip-item">
+            <span class="strip-label" data-i18n="kpiRevenue">Doanh thu năm</span>
+            <strong id="strip-rev-val" class="strip-val tabular-nums">--</strong>
+            <span id="strip-rev-sub" class="strip-sub tabular-nums">--</span>
+          </div>
+          <div class="kpi-strip-item">
+            <span class="strip-label" data-i18n="kpiNetIncome">Lợi nhuận sau thuế</span>
+            <strong id="strip-ni-val" class="strip-val tabular-nums">--</strong>
+            <span id="strip-ni-sub" class="strip-sub tabular-nums">--</span>
+          </div>
+          <div class="kpi-strip-item">
+            <span class="strip-label" data-i18n="kpiRoe">Hiệu quả vốn (ROE)</span>
+            <strong id="strip-roe-val" class="strip-val tabular-nums">--</strong>
+            <span id="strip-roe-sub" class="strip-sub tabular-nums">--</span>
+          </div>
+          <div class="kpi-strip-item">
+            <span class="strip-label" data-i18n="kpiFcfAudit">Dòng tiền &amp; Kiểm toán</span>
+            <strong id="strip-fcf-val" class="strip-val tabular-nums">--</strong>
+            <span id="strip-fcf-sub" class="strip-sub tabular-nums">--</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. Asymmetric Workspace: Multi-Year Trend Chart (7 cols) + Grounded Copilot (5 cols) -->
+      <section class="workspace-grid">
+        <article class="surface panel-pad">
+          <div class="panel-head">
+            <div>
+              <h2 id="chart-title" class="panel-title">Diễn biến tài chính theo năm</h2>
+              <p id="chart-sub" class="panel-sub" data-i18n="chartSub">
+                Số liệu chính thức sau điều chỉnh hồi tố · Đã kiểm toán đẳng thức kế toán
+              </p>
+            </div>
+            <div class="chart-controls">
+              <div class="seg-control" role="group" aria-label="Period toggle">
+                <button class="seg-btn period-btn active" data-period="ANNUAL" data-i18n="periodAnnual" type="button">Năm</button>
+                <button class="seg-btn period-btn" data-period="QUARTERLY" data-i18n="periodQuarterly" type="button">Quý</button>
+              </div>
+              <div class="seg-control" role="group" aria-label="Chart metric toggle">
+                <button class="seg-btn chart-metric-btn active" data-metric="rev_ni" data-i18n="metricRevNi" type="button">DT &amp; LN</button>
+                <button class="seg-btn chart-metric-btn" data-metric="margins" data-i18n="metricMargins" type="button">Biên %</button>
+                <button class="seg-btn chart-metric-btn" data-metric="fcf" data-i18n="metricFcf" type="button">FCF</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="financial-chart"></canvas>
+          </div>
+        </article>
+
+        <!-- Grounded Financial Copilot (0 USD instant + optional BYOK Gemini) -->
+        <article class="surface panel-pad copilot-panel">
+          <div class="panel-head compact-head">
+            <div>
+              <h2 class="panel-title" data-i18n="copilotTitle">Trợ lý hỏi đáp số liệu</h2>
+              <p class="panel-sub" data-i18n="copilotSub">
+                Tra cứu trực tiếp kho dữ liệu đã kiểm toán — kèm mã tờ khai gốc, 0% bịa số
+              </p>
+            </div>
+            <button id="byok-toggle-btn" class="mini-outline-btn" type="button" data-i18n="byokBtn">
+              Gemini Key
+            </button>
+          </div>
+
+          <div id="byok-drawer" class="byok-drawer hidden">
+            <input id="byok-key-input" class="text-input" type="password" placeholder="Dán Gemini API Key miễn phí (chỉ lưu tạm trong phiên này)..." />
+            <div class="byok-actions">
+              <button id="byok-save-btn" class="primary-sm-btn" type="button" data-i18n="byokSave">Bật AI nâng cao</button>
+              <button id="byok-clear-btn" class="mini-outline-btn" type="button" data-i18n="byokClear">Xóa key</button>
+            </div>
+            <p class="tiny-hint" data-i18n="byokHint">
+              Không có key vẫn dùng bình thường 100% miễn phí bằng bộ truy vấn trực tiếp Gold Marts.
+            </p>
+          </div>
+
+          <div class="prompt-chips">
+            <button class="prompt-chip" data-q="So sánh FPT và MSFT" type="button" data-i18n="qChip1">So sánh FPT và MSFT</button>
+            <button class="prompt-chip" data-q="Lọc mã VN30 có ROE trên 15%" type="button" data-i18n="qChip2">VN30 ROE &gt; 15%</button>
+            <button class="prompt-chip" data-q="Mã nào điều chỉnh hồi tố nhiều nhất?" type="button" data-i18n="qChip3">Điều chỉnh hồi tố lớn</button>
+            <button class="prompt-chip" data-q="Đánh giá sức khỏe NVDA" type="button" data-i18n="qChip4">Đánh giá NVDA</button>
+          </div>
+
+          <form id="copilot-form" class="copilot-form">
+            <input id="copilot-input" class="text-input" type="text" placeholder="Hỏi ví dụ: So sánh VCB và JPM, hoặc kiểm toán AAPL..." />
+            <button id="copilot-submit" class="primary-sm-btn" type="submit" data-i18n="askBtn">Hỏi</button>
+          </form>
+
+          <div id="copilot-answer" class="copilot-answer"></div>
+        </article>
+      </section>
+
+      <!-- 3. Cross-Market Side-by-Side Peer Comparator -->
+      <article id="compare-section" class="surface panel-pad">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" data-i18n="compareTitle">So sánh 2 doanh nghiệp ngang hàng (VN30 &amp; Mỹ)</h2>
+            <p class="panel-sub" data-i18n="compareSub">
+              Tự động quy đổi quy mô về chung đơn vị tỷ USD theo tỷ giá thực tế và đặt ngang hàng các tỷ số sinh lời
+            </p>
+          </div>
+          <div class="compare-selectors">
+            <select id="compare-left" class="ticker-select" aria-label="Doanh nghiệp A"></select>
+            <span class="vs-badge mono">VS</span>
+            <select id="compare-right" class="ticker-select" aria-label="Doanh nghiệp B"></select>
+          </div>
+        </div>
+        <div id="compare-grid" class="compare-grid"></div>
+      </article>
+
+      <!-- 4. Bitemporal Restatement Radar -->
+      <article class="surface table-surface">
+        <div class="table-toolbar">
+          <div class="table-head-row">
+            <div>
+              <h2 class="panel-title" data-i18n="restatementTitle">Radar Điều chỉnh hồi tố sau công bố (Restatements)</h2>
+              <p id="restatement-summary" class="panel-sub tabular-nums">--</p>
+            </div>
+            <div class="table-controls">
+              <div class="seg-control" role="group">
+                <button class="seg-btn rest-filter-btn active" data-sev="ALL" data-i18n="sevAll" type="button">Tất cả</button>
+                <button class="seg-btn rest-filter-btn" data-sev="MATERIAL" data-i18n="sevMat" type="button">Đáng kể (≥5%)</button>
+                <button class="seg-btn rest-filter-btn" data-sev="MODERATE" data-i18n="sevMod" type="button">Trung bình</button>
+              </div>
+              <button id="rest-scope-btn" class="sort-btn" type="button" data-i18n="restScopeAll">Đang xem: 20 mã</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thTicker">Mã</th>
+                <th data-i18n="thPeriod">Kỳ báo cáo</th>
+                <th data-i18n="thMetric">Chỉ tiêu</th>
+                <th class="text-right" data-i18n="thReported">Lần đầu công bố</th>
+                <th class="text-right" data-i18n="thRestated">Sau điều chỉnh</th>
+                <th class="text-right" data-i18n="thDelta">Chênh lệch</th>
+                <th class="hide-sm text-right" data-i18n="thFiledDiff">Mức độ</th>
+              </tr>
+            </thead>
+            <tbody id="restatement-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- 5. All 20 Companies Screener Table -->
+      <article class="surface table-surface">
+        <div class="table-toolbar">
+          <div class="table-head-row">
+            <div>
+              <h2 class="panel-title" data-i18n="screenerTitle">Bảng xếp hạng 20 doanh nghiệp VN30 &amp; Mỹ</h2>
+              <p id="screener-summary" class="panel-sub tabular-nums">--</p>
+            </div>
+            <div class="table-controls">
+              <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="company-search" class="search-input" type="search" placeholder="Tìm mã hoặc tên (vd: FPT, NVDA, VCB)..." aria-label="Tìm cổ phiếu" />
+              </div>
+              <select id="screener-sort" class="ticker-select" aria-label="Sắp xếp bảng">
+                <option value="score" data-i18n="sortScore">Sức khỏe cao nhất</option>
+                <option value="roe" data-i18n="sortRoe">ROE cao nhất</option>
+                <option value="growth" data-i18n="sortGrowth">Tăng trưởng DT cao nhất</option>
+                <option value="revenue" data-i18n="sortRev">Quy mô doanh thu (USD)</option>
+              </select>
+            </div>
+          </div>
+          <div class="area-filter-row" role="group">
+            <button class="pill-filter active" data-market="ALL" data-i18n="mktAll" type="button">Tất cả (20)</button>
+            <button class="pill-filter" data-market="VN" data-i18n="mktVn" type="button">Việt Nam · VN30 (10)</button>
+            <button class="pill-filter" data-market="US" data-i18n="mktUs" type="button">Mỹ · US GAAP (10)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thCompany">Doanh nghiệp</th>
+                <th class="hide-sm" data-i18n="thMarket">Thị trường</th>
+                <th class="text-right" data-i18n="thRevUsd">Doanh thu (USD)</th>
+                <th class="text-right" data-i18n="thGrowth">Tăng trưởng</th>
+                <th class="text-right" data-i18n="thRoe">ROE</th>
+                <th class="hide-sm text-right" data-i18n="thRestCount">Hồi tố</th>
+                <th class="text-right" data-i18n="thHealth">Sức khỏe</th>
+              </tr>
+            </thead>
+            <tbody id="screener-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 2: ACCOUNTING CONTRACTS & LAKEHOUSE (?view=tech)              -->
+    <!-- =================================================================== -->
+    <section id="panel-dq" class="tab-panel stack-lg hidden">
+      <div class="tech-header">
+        <div>
+          <span class="tech-eyebrow">Data Engineering &amp; Accounting Contracts Inspector</span>
+          <h1 class="tech-title">Accounting Equations, Quarantine DLQ &amp; Apache Iceberg v2</h1>
+          <p class="panel-sub">
+            Live verification across SEC EDGAR XBRL + VN30 VAS filings, Balance Sheet equation checks, SCD Type 2 &amp; Gold Parquet exports.
+          </p>
+        </div>
+        <a class="outline-link" href="https://github.com/QCodesDS/finpulse-context" target="_blank" rel="noopener noreferrer">
+          GitHub Repository ↗
+        </a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="surface kpi-card">
+          <span class="kpi-label">Accounting Contract Pass Rate</span>
+          <span class="kpi-val mono green tabular-nums" id="kpi-dq-pass">--</span>
+          <span class="kpi-sub">Assets ≈ Liab + Equity &amp; GP Identity</span>
+        </div>
+        <div class="surface kpi-card">
+          <span class="kpi-label">Bitemporal Silver Filings</span>
+          <span class="kpi-val mono tabular-nums" id="kpi-dq-silver">--</span>
+          <span class="kpi-sub">All historical filed versions retained</span>
+        </div>
+        <div class="surface kpi-card">
+          <span class="kpi-label">Quarantined Filings (DLQ)</span>
+          <span class="kpi-val mono amber tabular-nums" id="kpi-dq-quar">--</span>
+          <span class="kpi-sub">Incl. real TSLA 2016–18 mezzanine rows</span>
+        </div>
+        <div class="surface kpi-card">
+          <span class="kpi-label">Restatements / SCD2 Versions</span>
+          <span class="kpi-val mono tabular-nums" id="kpi-dq-rest">--</span>
+          <span class="kpi-sub" id="kpi-dq-scd">--</span>
+        </div>
+      </div>
+
+      <article class="surface panel-pad">
+        <h3 class="panel-title">End-to-End Bitemporal Lakehouse &amp; AI Context Lineage</h3>
+        <div class="lineage-flow">
+          <div class="lineage-node">
+            <span class="node-tag">MULTI-MARKET INGEST</span>
+            <strong>SEC EDGAR + Vietcap + FX</strong>
+            <span class="panel-sub">20 companies · US GAAP &amp; VAS</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">CONTRACTS</span>
+            <strong>Pydantic Accounting Rules</strong>
+            <span class="panel-sub">A ≈ L + E · Duration · Quarantine</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">LAKEHOUSE</span>
+            <strong>Apache Iceberg v2</strong>
+            <span class="panel-sub">Bitemporal Silver + DLQ + FX</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">TRANSFORM</span>
+            <strong>dbt Core + DuckDB</strong>
+            <span class="panel-sub">arg_max · SCD2 · 6 Marts · 37 tests</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">AI &amp; SERVING</span>
+            <strong>MCP + Guardrail + PWA</strong>
+            <span class="panel-sub">0% Hallucination · 0 USD/mo</span>
+          </div>
+        </div>
+      </article>
+
+      <div class="dq-grid">
+        <article class="surface table-surface">
+          <div class="table-toolbar">
+            <h3 class="panel-title">Per-Company Accounting Contract SLA (mart_accounting_dq_sla)</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ticker</th>
+                  <th>Standard</th>
+                  <th class="text-right">Clean</th>
+                  <th class="text-right">DLQ</th>
+                  <th class="text-right">Avg BS Diff</th>
+                  <th class="text-right">SLA</th>
+                </tr>
+              </thead>
+              <tbody id="dq-sla-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="surface panel-pad stack-md">
+          <div>
+            <h3 class="panel-title">Live Quarantine Samples (Dead-Letter Queue)</h3>
+            <div id="quarantine-list" class="info-list"></div>
+          </div>
+          <div>
+            <h4 class="subhead">Active Apache Iceberg v2 Snapshots</h4>
+            <div id="snapshots-list" class="info-list"></div>
+          </div>
+          <div>
+            <h4 class="subhead">Downloadable Gold Mart Parquet Files</h4>
+            <div class="parquet-links">
+              <a class="parquet-pill" href="./data/dim_company.parquet" download>dim_company.parquet</a>
+              <a class="parquet-pill" href="./data/fct_financial_statements.parquet" download>fct_financial_statements.parquet</a>
+              <a class="parquet-pill" href="./data/mart_restatement_audit.parquet" download>mart_restatement_audit.parquet</a>
+              <a class="parquet-pill" href="./data/mart_financial_ratios.parquet" download>mart_financial_ratios.parquet</a>
+              <a class="parquet-pill" href="./data/mart_peer_comparison.parquet" download>mart_peer_comparison.parquet</a>
+              <a class="parquet-pill" href="./data/mart_accounting_dq_sla.parquet" download>mart_accounting_dq_sla.parquet</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 3: MCP SERVER & HALLUCINATION GUARDRAIL (?view=tech)          -->
+    <!-- =================================================================== -->
+    <section id="panel-mcp" class="tab-panel stack-lg hidden">
+      <div class="tech-header">
+        <div>
+          <span class="tech-eyebrow">Model Context Protocol · Numerical Hallucination Guardrail</span>
+          <h1 class="tech-title">Grounded MCP Tool Playground &amp; Brief Verification Audit</h1>
+          <p class="panel-sub">
+            Interactive simulator of <code class="mono">uv run finpulse-mcp</code> (JSON-RPC 2.0 over stdio / AWS Lambda ARM64) backed by audited Gold Marts.
+          </p>
+        </div>
+        <span class="status-tag tag-ok mono">MCP 2024-11-05 · 4 TOOLS</span>
+      </div>
+
+      <div class="dq-grid">
+        <article class="surface panel-pad stack-md">
+          <div>
+            <h3 class="panel-title">Interactive MCP Tool Simulator</h3>
+            <p class="panel-sub">Run any of the 4 audited MCP tools against the live Gold Lakehouse payload.</p>
+          </div>
+          <div class="mcp-controls">
+            <select id="mcp-tool-select" class="ticker-select" aria-label="Select MCP Tool">
+              <option value="get_company_financials">get_company_financials(ticker)</option>
+              <option value="compare_peers">compare_peers(["FPT", "MSFT"])</option>
+              <option value="audit_restatements">audit_restatements(severity="MATERIAL")</option>
+              <option value="screen_financial_health">screen_financial_health(market="VN", min_score=75)</option>
+            </select>
+            <button id="mcp-run-btn" class="primary-sm-btn" type="button">Execute JSON-RPC</button>
+          </div>
+          <pre id="mcp-output" class="code-box mono"></pre>
+        </article>
+
+        <article class="surface panel-pad stack-md">
+          <div>
+            <h3 class="panel-title">AI Brief Hallucination Guardrail Audit (20 Companies)</h3>
+            <p class="panel-sub">Every number cited in batch-generated briefs is verified against Gold truth before export.</p>
+          </div>
+          <div id="guardrail-audit-list" class="info-list"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span data-i18n="footerCredit">
+        FinPulse · Nguồn chính thức US SEC EDGAR (XBRL) &amp; VN30 (Vietcap) · Kiểm toán đẳng thức kế toán tự động · Chỉ phục vụ tham khảo dữ liệu
+      </span>
+      <div class="footer-actions">
+        <button id="install-pwa-btn" class="footer-tech-btn hidden" type="button" data-i18n="installAppBtn">
+          Cài lên màn hình chính
+        </button>
+        <button id="open-tech-btn" class="footer-tech-btn" type="button" data-i18n="footerTechBtn">
+          Góc Kỹ sư / Tuyển dụng
+        </button>
+        <a class="footer-link" href="https://github.com/QCodesDS/finpulse-context" target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="ux-toast" class="ux-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
