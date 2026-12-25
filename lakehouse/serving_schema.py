@@ -161,6 +161,21 @@ class QuarantineSampleRow(BaseModel):
     failure_reason: str
 
 
+class CompanyBriefRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ticker: str
+    generation_mode: Literal["gemini_verified", "deterministic_audited", "deterministic_fallback"]
+    guardrail_passed: bool
+    summary_vi: str
+    summary_en: str
+    strengths_vi: list[str]
+    strengths_en: list[str]
+    risks_vi: list[str]
+    risks_en: list[str]
+    citation: str
+
+
 class DashboardPayloadContract(BaseModel):
     """Canonical schema contract shared between Gold builder, Web UI & MCP Server."""
 
@@ -173,3 +188,4 @@ class DashboardPayloadContract(BaseModel):
     restatements: list[RestatementAuditRow]
     dq_sla: list[AccountingDqSlaRow]
     quarantine_samples: list[QuarantineSampleRow]
+    briefs_by_ticker: dict[str, CompanyBriefRow] = Field(default_factory=dict)
