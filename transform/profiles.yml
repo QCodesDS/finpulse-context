@@ -1,0 +1,7 @@
+finpulse_duckdb:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('FINPULSE_DUCKDB_PATH', 'data/warehouse/finpulse_dbt.duckdb') }}"
+      threads: 4
