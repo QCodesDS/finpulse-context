@@ -14,7 +14,7 @@ dependencies = [
     "pyarrow>=17.0.0",
     "pyiceberg[sql-sqlite,pyarrow]>=0.7.1",
     "duckdb>=1.1.0",
-    "dbt-core>=1.9.0,<1.10.0",
+    "dbt-core>=1.9.0,<1.13.0",
     "dbt-duckdb>=1.9.0,<1.10.0",
     "tzdata>=2024.1",
 ]
