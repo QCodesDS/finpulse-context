@@ -45,7 +45,7 @@ jobs:
           sed -i -E "s|finpulse-context-v1|finpulse-context-${SHORT_SHA}|g" dashboard/sw.js
 
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload dashboard artifact
         uses: actions/upload-pages-artifact@v3
